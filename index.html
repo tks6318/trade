@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>引け強 検証ノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#16233f; --navy-deep:#0f1830; --navy-soft:#1f3157;
+    --gold:#c8a24b; --gold-soft:#e3c987;
+    --teal:#2f9b95; --teal-deep:#1f6b67;
+    --paper:#f7f5f0; --paper-line:#e7e2d6;
+    --ink:#23262d; --ink-soft:#5c6270;
+    --win:#2f9e6f; --win-bg:#e7f4ee;
+    --loss:#c24a44; --loss-bg:#f8eae9;
+    --shadow:0 10px 30px rgba(15,24,48,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans JP",sans-serif;color:var(--ink);
+    background:var(--paper);line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+
+  /* header */
+  header{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);
+    color:#fff;border-bottom:3px solid var(--gold);
+  }
+  .head-inner{max-width:1080px;margin:0 auto;padding:30px 20px 26px;
+    display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .title-block .eyebrow{
+    font-size:12px;letter-spacing:.32em;color:var(--gold-soft);
+    font-weight:500;text-transform:uppercase;margin-bottom:6px}
+  h1{font-family:"Shippori Mincho",serif;font-weight:800;font-size:30px;letter-spacing:.04em}
+  .title-block p{color:#b9c2d6;font-size:13px;margin-top:6px;max-width:48ch}
+  .io-buttons{display:flex;gap:8px;flex-wrap:wrap}
+  .io-buttons button{
+    background:transparent;color:#cfd6e6;border:1px solid #3a4a6e;
+    border-radius:8px;padding:8px 13px;font-size:12.5px;font-family:inherit;cursor:pointer;
+    transition:.15s}
+  .io-buttons button:hover{background:#22335a;color:#fff;border-color:var(--gold)}
+
+  /* summary */
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0 8px}
+  .stat{
+    background:#fff;border:1px solid var(--paper-line);border-radius:14px;
+    padding:16px 18px;box-shadow:var(--shadow)}
+  .stat .label{font-size:11.5px;color:var(--ink-soft);letter-spacing:.06em}
+  .stat .value{font-family:"Shippori Mincho",serif;font-weight:700;font-size:30px;
+    color:var(--navy);line-height:1.1;margin-top:6px}
+  .stat .value small{font-size:14px;color:var(--ink-soft);font-family:"Noto Sans JP"}
+  .stat .sub{font-size:11px;color:var(--ink-soft);margin-top:3px}
+
+  /* catalyst comparison — the signature block */
+  .compare{
+    background:linear-gradient(120deg,#fff 0%,#fbf8f1 100%);
+    border:1px solid var(--paper-line);border-left:4px solid var(--gold);
+    border-radius:14px;padding:20px 22px;margin:14px 0 30px;box-shadow:var(--shadow)}
+  .compare h2{font-family:"Shippori Mincho",serif;font-size:16px;color:var(--navy);
+    font-weight:700;margin-bottom:4px}
+  .compare .hint{font-size:12px;color:var(--ink-soft);margin-bottom:16px}
+  .bars{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .bar-row .bar-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .bar-row .bar-name{font-size:13px;font-weight:700;color:var(--ink)}
+  .bar-row .bar-name .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+  .bar-row .bar-pct{font-family:"Shippori Mincho",serif;font-weight:700;font-size:20px;color:var(--navy)}
+  .bar-track{height:12px;background:#edeae1;border-radius:7px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:7px;transition:width .5s ease}
+  .bar-row .bar-meta{font-size:11px;color:var(--ink-soft);margin-top:6px}
+  .verdict{margin-top:16px;padding-top:14px;border-top:1px dashed var(--paper-line);
+    font-size:13px;color:var(--ink)}
+  .verdict b{color:var(--teal-deep)}
+
+  /* form */
+  .panel{background:#fff;border:1px solid var(--paper-line);border-radius:14px;
+    box-shadow:var(--shadow);overflow:hidden;margin-bottom:26px}
+  .panel-head{background:var(--navy);color:#fff;padding:13px 20px;
+    font-family:"Shippori Mincho",serif;font-weight:600;font-size:15px;letter-spacing:.04em;
+    display:flex;align-items:center;gap:9px}
+  .panel-head .mk{color:var(--gold)}
+  .form-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:13px;padding:20px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.col2{grid-column:span 2}
+  .field.col3{grid-column:span 3}
+  .field.col6{grid-column:span 6}
+  .field label{font-size:11.5px;color:var(--ink-soft);font-weight:500}
+  .field input,.field select,.field textarea{
+    font-family:inherit;font-size:14px;color:var(--ink);padding:9px 11px;
+    border:1px solid var(--paper-line);border-radius:9px;background:#fcfbf8;transition:.15s}
+  .field input:focus,.field select:focus,.field textarea:focus{
+    outline:none;border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(47,155,149,.12)}
+  .field textarea{resize:vertical;min-height:42px}
+  .form-actions{padding:0 20px 20px;display:flex;justify-content:flex-end}
+  .btn-add{background:var(--gold);color:var(--navy-deep);border:none;border-radius:10px;
+    padding:11px 26px;font-family:"Shippori Mincho",serif;font-weight:700;font-size:14.5px;
+    letter-spacing:.05em;cursor:pointer;transition:.15s}
+  .btn-add:hover{background:var(--gold-soft);transform:translateY(-1px)}
+
+  /* table */
+  .table-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+  .table-head h2{font-family:"Shippori Mincho",serif;font-size:18px;color:var(--navy);font-weight:700}
+  .table-head .legend{font-size:11px;color:var(--ink-soft)}
+  .tbl-scroll{overflow-x:auto;background:#fff;border:1px solid var(--paper-line);
+    border-radius:14px;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:880px}
+  thead th{background:var(--navy);color:#dfe5f0;font-weight:500;font-size:11.5px;
+    letter-spacing:.04em;padding:11px 10px;text-align:left;white-space:nowrap}
+  tbody td{padding:10px;border-bottom:1px solid var(--paper-line);vertical-align:middle;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fbf9f4}
+  .code{font-family:"Shippori Mincho",serif;font-weight:700;color:var(--navy)}
+  .name{font-size:12px;color:var(--ink-soft)}
+  .sig{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700}
+  .sig.hike{background:#fdf3dd;color:#9a7a1e}
+  .sig.vwap{background:#e9f3f2;color:var(--teal-deep)}
+  .sig.other{background:#eef0f3;color:var(--ink-soft)}
+  .cat{font-size:11.5px;font-weight:700}
+  .cat.y{color:var(--teal-deep)} .cat.n{color:var(--ink-soft)} .cat.u{color:#b08a3a}
+  .num-in{width:74px;padding:6px 7px;border:1px solid var(--paper-line);border-radius:7px;
+    font-family:inherit;font-size:12.5px;text-align:right;background:#fcfbf8}
+  .num-in:focus{outline:none;border-color:var(--teal);background:#fff}
+  .gap{font-family:"Shippori Mincho",serif;font-weight:700;font-size:15px}
+  .gap.pos{color:var(--win)} .gap.neg{color:var(--loss)} .gap.na{color:#c4c0b4}
+  .res{display:inline-block;padding:2px 10px;border-radius:6px;font-size:11px;font-weight:700}
+  .res.win{background:var(--win-bg);color:var(--win)}
+  .res.loss{background:var(--loss-bg);color:var(--loss)}
+  .res.na{background:#f0eee7;color:#a8a496}
+  .del{background:none;border:none;color:#c8b9b8;cursor:pointer;font-size:16px;padding:2px 6px;border-radius:6px;transition:.15s}
+  .del:hover{background:var(--loss-bg);color:var(--loss)}
+
+  .empty{padding:48px 24px;text-align:center;color:var(--ink-soft)}
+  .empty .big{font-family:"Shippori Mincho",serif;font-size:17px;color:var(--navy);margin-bottom:6px}
+
+  footer{text-align:center;font-size:11px;color:#a9a596;margin-top:30px;line-height:1.8}
+
+  @media(max-width:780px){
+    .summary{grid-template-columns:repeat(2,1fr)}
+    .bars{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:repeat(2,1fr)}
+    .field.col2,.field.col3{grid-column:span 1}
+    .field.col6{grid-column:span 2}
+    h1{font-size:24px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div class="title-block">
+      <div class="eyebrow">Daytrade Validation Log</div>
+      <h1>引け強 検証ノート</h1>
+      <p>引け強で拾った銘柄を記録し、翌日の結果で「この手法は本当に勝てるか」「材料調べは効くか」を検証する。</p>
+    </div>
+    <div class="io-buttons">
+      <button onclick="exportJSON()">JSON書き出し</button>
+      <button onclick="document.getElementById('importFile').click()">JSON読み込み</button>
+      <button onclick="clearAll()">全消去</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJSON(event)">
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="summary" id="summary"></div>
+
+  <div class="compare" id="compare"></div>
+
+  <div class="panel">
+    <div class="panel-head"><span class="mk">▎</span>銘柄を記録（引け後）</div>
+    <div class="form-grid">
+      <div class="field col2"><label>仕込み日</label><input type="date" id="f_date"></div>
+      <div class="field"><label>コード</label><input type="text" id="f_code" placeholder="2802"></div>
+      <div class="field col3"><label>銘柄名</label><input type="text" id="f_name" placeholder="味の素"></div>
+
+      <div class="field"><label>引け値（仕込み想定）</label><input type="number" step="any" id="f_close" placeholder="5340"></div>
+      <div class="field"><label>シグナル</label>
+        <select id="f_sig"><option>引け強</option><option>VWAP上</option><option>その他</option></select>
+      </div>
+      <div class="field"><label>強さスコア（任意）</label><input type="number" step="any" id="f_score" placeholder="299.8"></div>
+      <div class="field"><label>VWAP乖離%（任意）</label><input type="number" step="any" id="f_vwap" placeholder="1.76"></div>
+      <div class="field"><label>前日比%（任意）</label><input type="number" step="any" id="f_prev" placeholder="3.77"></div>
+      <div class="field"><label>材料</label>
+        <select id="f_cat"><option value="あり">あり</option><option value="なし">なし</option><option value="不明">不明</option></select>
+      </div>
+
+      <div class="field col6"><label>材料メモ（なぜ動いた？継続性は？）</label><textarea id="f_note" placeholder="例：ABF（半導体パッケージ基板）でAI需要。構造的テーマ。"></textarea></div>
+    </div>
+    <div class="form-actions"><button class="btn-add" onclick="addEntry()">記録する</button></div>
+  </div>
+
+  <div class="table-head">
+    <h2>記録一覧</h2>
+    <div class="legend">翌日始値・翌日終値は後から入力 ／ ギャップ%＝引け値→翌日始値（オーバーナイト損益）</div>
+  </div>
+  <div class="tbl-scroll">
+    <table>
+      <thead><tr>
+        <th>仕込み日</th><th>銘柄</th><th>シグナル</th><th>引け値</th>
+        <th>材料</th><th>翌日始値</th><th>ギャップ%</th><th>翌日終値</th><th>引け→翌引%</th><th>結果</th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    引け強 検証ノート ／ データはこのブラウザ内に保存（localStorage）。バックアップはJSON書き出しを。<br>
+    ※ 本ツールは記録・検証用です。売買の推奨ではありません。
+  </footer>
+</div>
+
+<script>
+const KEY="hikegyo_kensho_v1";
+let data=load();
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+// 初期日付＝今日
+document.getElementById('f_date').value=new Date().toISOString().slice(0,10);
+
+function addEntry(){
+  const close=parseFloat(document.getElementById('f_close').value);
+  const code=document.getElementById('f_code').value.trim();
+  if(!code){alert('コードを入力してください');return;}
+  if(!close||close<=0){alert('引け値を入力してください');return;}
+  data.push({
+    id:uid(),
+    date:document.getElementById('f_date').value,
+    code:code,
+    name:document.getElementById('f_name').value.trim(),
+    close:close,
+    sig:document.getElementById('f_sig').value,
+    score:document.getElementById('f_score').value,
+    vwap:document.getElementById('f_vwap').value,
+    prev:document.getElementById('f_prev').value,
+    cat:document.getElementById('f_cat').value,
+    note:document.getElementById('f_note').value.trim(),
+    nextOpen:"", nextClose:""
+  });
+  save();render();
+  // フォームをリセット(日付・材料は残す)
+  ['f_code','f_name','f_close','f_score','f_vwap','f_prev','f_note'].forEach(id=>document.getElementById(id).value="");
+  document.getElementById('f_code').focus();
+}
+
+function updateField(id,field,val){
+  const e=data.find(x=>x.id===id); if(!e)return;
+  e[field]=val; save();render();
+}
+function delEntry(id){
+  const e=data.find(x=>x.id===id);
+  if(confirm((e?e.code+' '+e.name:'この記録')+' を削除しますか？')){
+    data=data.filter(x=>x.id!==id);save();render();
+  }
+}
+
+function gapPct(e){
+  const o=parseFloat(e.nextOpen); if(!o||!e.close)return null;
+  return (o-e.close)/e.close*100;
+}
+function holdPct(e){
+  const c=parseFloat(e.nextClose); if(!c||!e.close)return null;
+  return (c-e.close)/e.close*100;
+}
+function fmtPct(v){return (v>0?'+':'')+v.toFixed(2)+'%';}
+
+function render(){
+  renderSummary();renderCompare();renderRows();
+}
+
+function renderRows(){
+  const tb=document.getElementById('rows');
+  if(data.length===0){
+    tb.innerHTML='<tr><td colspan="11"><div class="empty"><div class="big">まだ記録がありません</div>引け後に、引け強で気になった銘柄を上のフォームから記録しよう。翌日になったら始値・終値を入れると勝率が出ます。</div></td></tr>';
+    return;
+  }
+  const sorted=[...data].sort((a,b)=>(b.date||'').localeCompare(a.date||'')|| (b.id>a.id?1:-1));
+  tb.innerHTML=sorted.map(e=>{
+    const g=gapPct(e), h=holdPct(e);
+    const sigCls=e.sig==='引け強'?'hike':(e.sig==='VWAP上'?'vwap':'other');
+    const catCls=e.cat==='あり'?'y':(e.cat==='なし'?'n':'u');
+    const gCell=g===null?'<span class="gap na">—</span>':`<span class="gap ${g>0?'pos':'neg'}">${fmtPct(g)}</span>`;
+    const hCell=h===null?'<span class="gap na" style="font-size:13px">—</span>':`<span class="gap ${h>0?'pos':'neg'}" style="font-size:13px">${fmtPct(h)}</span>`;
+    let res='<span class="res na">未</span>';
+    if(g!==null)res=g>0?'<span class="res win">勝</span>':'<span class="res loss">負</span>';
+    const nm=e.name?`<div class="name">${esc(e.name)}</div>`:'';
+    return `<tr>
+      <td>${e.date||''}</td>
+      <td><span class="code">${esc(e.code)}</span>${nm}</td>
+      <td><span class="sig ${sigCls}">${e.sig}</span></td>
+      <td style="text-align:right">${num(e.close)}</td>
+      <td><span class="cat ${catCls}">${e.cat}</span></td>
+      <td><input class="num-in" type="number" step="any" value="${e.nextOpen}" placeholder="始値"
+           onchange="updateField('${e.id}','nextOpen',this.value)"></td>
+      <td>${gCell}</td>
+      <td><input class="num-in" type="number" step="any" value="${e.nextClose}" placeholder="終値"
+           onchange="updateField('${e.id}','nextClose',this.value)"></td>
+      <td>${hCell}</td>
+      <td>${res}</td>
+      <td><button class="del" onclick="delEntry('${e.id}')" title="削除">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSummary(){
+  const ev=data.filter(e=>gapPct(e)!==null);
+  const wins=ev.filter(e=>gapPct(e)>0).length;
+  const wr=ev.length?(wins/ev.length*100):null;
+  const avg=ev.length?(ev.reduce((s,e)=>s+gapPct(e),0)/ev.length):null;
+  const cards=[
+    {label:'記録数',value:data.length,sub:'銘柄'},
+    {label:'翌日入力済み',value:ev.length,sub:'件 評価対象'},
+    {label:'オーバーナイト勝率',value:wr===null?'—':wr.toFixed(0)+'<small>%</small>',sub:ev.length?`${wins}勝 ${ev.length-wins}敗`:'翌日始値を入力'},
+    {label:'平均ギャップ%',value:avg===null?'—':(avg>0?'+':'')+avg.toFixed(2)+'<small>%</small>',sub:'引け→翌寄り 平均'}
+  ];
+  document.getElementById('summary').innerHTML=cards.map(c=>
+    `<div class="stat"><div class="label">${c.label}</div><div class="value">${c.value}</div><div class="sub">${c.sub}</div></div>`
+  ).join('');
+}
+
+function renderCompare(){
+  const calc=(cat)=>{
+    const ev=data.filter(e=>e.cat===cat && gapPct(e)!==null);
+    if(!ev.length)return null;
+    const wins=ev.filter(e=>gapPct(e)>0).length;
+    return {n:ev.length,wins:wins,wr:wins/ev.length*100,avg:ev.reduce((s,e)=>s+gapPct(e),0)/ev.length};
+  };
+  const y=calc('あり'), n=calc('なし');
+  const bar=(label,color,d)=>{
+    if(!d)return `<div class="bar-row">
+      <div class="bar-top"><span class="bar-name"><span class="dot" style="background:${color}"></span>${label}</span>
+      <span class="bar-pct" style="color:#c4c0b4">—</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
+      <div class="bar-meta">データなし</div></div>`;
+    return `<div class="bar-row">
+      <div class="bar-top"><span class="bar-name"><span class="dot" style="background:${color}"></span>${label}</span>
+      <span class="bar-pct">${d.wr.toFixed(0)}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${d.wr}%;background:${color}"></div></div>
+      <div class="bar-meta">${d.n}件中 ${d.wins}勝 ／ 平均 ${(d.avg>0?'+':'')+d.avg.toFixed(2)}%</div></div>`;
+  };
+  let verdict='';
+  if(y&&n){
+    const diff=y.wr-n.wr;
+    if(Math.abs(diff)<1) verdict=`今のところ <b>差はほぼなし</b>（材料あり ${y.wr.toFixed(0)}% / なし ${n.wr.toFixed(0)}%）。サンプルを増やして様子見。`;
+    else if(diff>0) verdict=`今のところ <b>材料ありの方が勝率 ${diff.toFixed(0)}pt 高い</b>。材料調べが効いている可能性。ただしまだ${y.n+n.n}件、過信は禁物。`;
+    else verdict=`今のところ <b>材料なしの方が勝率が高い</b>（差 ${(-diff).toFixed(0)}pt）。サンプルが少ないと逆転しがちなので継続記録を。`;
+  } else {
+    verdict='材料「あり」「なし」両方のデータが溜まると、ここに比較結果が出ます。';
+  }
+  document.getElementById('compare').innerHTML=`
+    <h2>材料あり vs なし ─ 勝率比較</h2>
+    <div class="hint">「材料を調べてから入った時」と「調べず形だけで入った時」で、翌日の勝率が変わるか。これが検証の肝。</div>
+    <div class="bars">${bar('材料あり','#2f9b95',y)}${bar('材料なし','#9aa1b0',n)}</div>
+    <div class="verdict">${verdict}</div>`;
+}
+
+function num(v){return (v===''||v==null)?'':Number(v).toLocaleString('ja-JP',{maximumFractionDigits:2});}
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='hikegyo-kensho-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();URL.revokeObjectURL(a.href);
+}
+function importJSON(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const arr=JSON.parse(r.result);
+      if(!Array.isArray(arr))throw 0;
+      if(confirm('読み込むと現在のデータに追加されます。続けますか？（置き換えたい場合は先に全消去）')){
+        arr.forEach(x=>{if(!x.id)x.id=uid();data.push(x);});
+        save();render();
+      }
+    }catch(e){alert('読み込めませんでした。JSONファイルを確認してください。');}
+    ev.target.value="";
+  };
+  r.readAsText(f);
+}
+function clearAll(){
+  if(data.length&&confirm('すべての記録を削除します。よろしいですか？（書き出しでバックアップ推奨）')){
+    data=[];save();render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
